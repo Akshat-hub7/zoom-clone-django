@@ -115,3 +115,23 @@ python manage.py test meetings
 - **Live App (Netlify):** https://zoom-clone-django.netlify.app
 - **Backend API (Render):** https://zoom-clone-django.onrender.com
 - **GitHub Repository:** https://github.com/Akshat-hub7/zoom-clone-django
+
+## Screenshots
+
+### Home Dashboard
+
+Start instant meetings, join by meeting ID, schedule sessions, and view today’s live meetings.
+
+![Zoom Clone home dashboard](docs/screenshots/home.png)
+
+### Meetings Calendar
+
+Browse live, upcoming, and recent meetings from a calendar-based dashboard.
+
+![Zoom Clone meetings calendar](docs/screenshots/meetings.png)
+
+### Schedule Meeting
+
+Create a meeting with a topic, optional description, date, time, and duration.
+
+![Zoom Clone meeting scheduler](docs/screenshots/schedule.png)
