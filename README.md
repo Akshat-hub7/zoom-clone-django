@@ -112,6 +112,6 @@ python manage.py test meetings
 
 ## Deployment Links
 
-- **Live App (Netlify):** `<add-your-netlify-url-here>`
-- **Backend API (Render):** `<add-your-render-url-here>`
+- **Live App (Netlify):** https://zoom-clone-django.netlify.app
+- **Backend API (Render):** https://zoom-clone-django.onrender.com
 - **GitHub Repository:** https://github.com/Akshat-hub7/zoom-clone-django

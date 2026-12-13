@@ -114,7 +114,7 @@ export default function MeetingRoomPage() {
       window.removeEventListener("popstate", handleLeaveOnExit);
       if (
         typeof window !== "undefined" &&
-        window.location.pathname !== `/meeting/${code}`
+        window.location.pathname.replace(/\/+$/, "") !== `/meeting/${code}`
       ) {
         handleLeaveOnExit();
       }

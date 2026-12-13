@@ -75,7 +75,7 @@ class Participant(models.Model):
         db_index=True,
     )
     joined_at = models.DateTimeField(auto_now_add=True)
-    last_seen_at = models.DateTimeField(default=timezone.now, db_index=True)
+    last_seen_at = models.DateTimeField(null=True, blank=True, db_index=True)
     left_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:

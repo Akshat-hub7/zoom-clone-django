@@ -63,7 +63,7 @@ def _participant_counts(meeting_ids: list[int]) -> Counter:
     return Counter(rows)
 
 
-STALE_PARTICIPANT_SECONDS = 18
+STALE_PARTICIPANT_SECONDS = 25
 
 
 def _expire_stale_participants(meeting=None, exclude_pid: int | None = None) -> None:
@@ -71,7 +71,8 @@ def _expire_stale_participants(meeting=None, exclude_pid: int | None = None) -> 
     cutoff = now - timedelta(seconds=STALE_PARTICIPANT_SECONDS)
     qs = Participant.objects.filter(
         status=Participant.STATUS_JOINED,
-        last_seen_at__lt=cutoff,
+    ).filter(
+        Q(last_seen_at__lt=cutoff) | Q(last_seen_at__isnull=True, joined_at__lt=cutoff)
     )
     if meeting is not None:
         qs = qs.filter(meeting=meeting)
