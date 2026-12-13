@@ -57,6 +57,7 @@ export default function MeetingRoomPage() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const [copiedMode, setCopiedMode] = useState("");
+  const [localReaction, setLocalReaction] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [needsGuestName, setNeedsGuestName] = useState(false);
@@ -411,7 +412,7 @@ export default function MeetingRoomPage() {
     [code, getOrCreatePeer]
   );
 
-  // 3-second polling loop (participants, host mute/remove, chat, WebRTC signals)
+  // 3-second polling loop
   useEffect(() => {
     if (!me?.id || endedReason) return;
 
@@ -509,7 +510,7 @@ export default function MeetingRoomPage() {
           }
         }
       } catch {
-        // Keep polling resiliently across transient network hiccups
+        // Keep polling resiliently
       }
     };
 
@@ -698,6 +699,14 @@ export default function MeetingRoomPage() {
     }
   };
 
+  const handleSendReaction = (emoji) => {
+    setLocalReaction(emoji);
+    setTimeout(() => setLocalReaction(""), 3000);
+    if (me) {
+      handleSendChat(`Reacted ${emoji}`).catch(() => {});
+    }
+  };
+
   const handleMuteAll = async () => {
     try {
       await api.muteAll(code);
@@ -759,9 +768,9 @@ export default function MeetingRoomPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[100dvh] bg-[#1A1A1C] text-white flex items-center justify-center p-4">
+      <div className="min-h-[100dvh] bg-black text-white flex items-center justify-center p-4">
         <div className="text-center space-y-3">
-          <div className="w-10 h-10 border-2 border-zoom-blue border-t-transparent rounded-full animate-spin mx-auto" />
+          <div className="w-10 h-10 border-2 border-[#0E72ED] border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-sm text-slate-300">Connecting to meeting room...</p>
         </div>
       </div>
@@ -770,8 +779,8 @@ export default function MeetingRoomPage() {
 
   if (endedReason || errorMsg) {
     return (
-      <div className="min-h-[100dvh] bg-[#1A1A1C] text-white flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-[#242426] border border-white/10 rounded-3xl p-6 sm:p-8 text-center space-y-4">
+      <div className="min-h-[100dvh] bg-black text-white flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-[#1E1E20] border border-white/10 rounded-3xl p-6 sm:p-8 text-center space-y-4">
           <div className="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto">
             <AlertTriangle className="w-6 h-6" />
           </div>
@@ -781,9 +790,9 @@ export default function MeetingRoomPage() {
           <p className="text-sm text-slate-300">{endedReason || errorMsg}</p>
           <Link
             href="/"
-            className="inline-block px-6 py-2.5 rounded-xl bg-zoom-blue hover:bg-zoom-blueHover text-white text-sm font-semibold transition"
+            className="inline-block px-6 py-2.5 rounded-xl bg-[#0E72ED] hover:bg-[#0058CC] text-white text-sm font-semibold transition"
           >
-            Back to Dashboard
+            Back to Home
           </Link>
         </div>
       </div>
@@ -792,10 +801,10 @@ export default function MeetingRoomPage() {
 
   if (needsGuestName) {
     return (
-      <div className="min-h-[100dvh] bg-[#1A1A1C] text-white flex items-center justify-center p-4">
+      <div className="min-h-[100dvh] bg-black text-white flex items-center justify-center p-4">
         <form
           onSubmit={handleGuestJoin}
-          className="max-w-md w-full bg-[#242426] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-5"
+          className="max-w-md w-full bg-[#1E1E20] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-5"
         >
           <div className="space-y-1">
             <p className="text-xs font-mono text-blue-400">
@@ -812,12 +821,12 @@ export default function MeetingRoomPage() {
             onChange={(e) => setGuestNameInput(e.target.value)}
             placeholder="Your Name"
             required
-            className="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-base sm:text-sm text-white outline-none focus:border-zoom-blue"
+            className="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-base sm:text-sm text-white outline-none focus:border-[#0E72ED]"
           />
           <button
             type="submit"
             disabled={!guestNameInput.trim()}
-            className="w-full py-2.5 rounded-xl bg-zoom-blue hover:bg-zoom-blueHover disabled:opacity-50 text-white text-sm font-semibold flex items-center justify-center gap-2 min-h-[44px]"
+            className="w-full py-2.5 rounded-xl bg-[#0E72ED] hover:bg-[#0058CC] disabled:opacity-50 text-white text-sm font-semibold flex items-center justify-center gap-2 min-h-[44px]"
           >
             <Video className="w-4 h-4" />
             Join Room
@@ -839,7 +848,7 @@ export default function MeetingRoomPage() {
 
   const gridColsClass =
     orderedParticipants.length <= 1
-      ? "grid-cols-1 max-w-4xl mx-auto"
+      ? "grid-cols-1 max-w-5xl mx-auto"
       : orderedParticipants.length === 2
       ? "grid-cols-1 md:grid-cols-2"
       : orderedParticipants.length <= 4
@@ -847,56 +856,67 @@ export default function MeetingRoomPage() {
       : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
 
   return (
-    <div className="h-[100dvh] bg-[#1A1A1C] text-white flex flex-col overflow-hidden select-none">
-      {/* Zoom-authentic Top Window Bar */}
-      <header className="h-11 sm:h-12 px-3 sm:px-4 bg-[#121214] border-b border-white/10 flex items-center justify-between gap-2 shrink-0 relative z-30">
-        <div className="flex items-center gap-2 min-w-0">
+    <div className="h-[100dvh] bg-black text-white flex flex-col overflow-hidden select-none">
+      {/* Zoom-authentic Top Window Bar (matching Image 2) */}
+      <header className="h-10 sm:h-11 px-3 sm:px-4 bg-[#0B0B0C] border-b border-white/10 flex items-center justify-between gap-2 shrink-0 relative z-30">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="hidden sm:flex flex-col leading-none text-white/90 shrink-0">
+            <span className="text-[9px] text-slate-400 font-semibold">zoom</span>
+            <span className="text-[11px] font-bold tracking-tight -mt-0.5">
+              Workplace
+            </span>
+          </div>
+          <h1 className="text-xs sm:text-sm font-medium text-slate-200 truncate">
+            {meeting?.title || "Zoom Meeting"}
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setInfoOpen((v) => !v)}
             title="Meeting Information"
-            className="inline-flex items-center gap-1.5 text-emerald-400 hover:bg-white/10 text-xs font-medium px-2 py-1 rounded-lg transition shrink-0"
+            className="p-1.5 rounded-lg text-emerald-400 hover:bg-white/10 transition"
           >
             <ShieldCheck className="w-4 h-4" />
           </button>
-          <h1 className="text-xs sm:text-sm font-medium text-slate-200 truncate">
-            {meeting?.title || "Zoom Meeting"}
-          </h1>
-          <span className="hidden md:inline-block text-[11px] font-mono text-slate-400 bg-white/5 px-2 py-0.5 rounded-md">
+
+          <button
+            type="button"
+            onClick={() => setInviteOpen(true)}
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0E72ED] hover:bg-[#0058CC] text-white text-[11px] font-semibold transition"
+          >
+            ID: {formatMeetingCode(code)}
+          </button>
+
+          <span className="text-[11px] font-mono text-slate-400 hidden md:inline">
             {formattedTimer}
           </span>
-        </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() =>
               setViewMode((v) => (v === "gallery" ? "speaker" : "gallery"))
             }
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-medium text-slate-200 transition"
+            title={`Switch to ${viewMode === "gallery" ? "Speaker" : "Gallery"} view`}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-white/10 text-xs text-slate-200 transition"
           >
             {viewMode === "gallery" ? (
-              <>
-                <UserSquare className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Speaker</span>
-              </>
+              <LayoutGrid className="w-4 h-4" />
             ) : (
-              <>
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Gallery</span>
-              </>
+              <UserSquare className="w-4 h-4" />
             )}
           </button>
         </div>
 
-        {/* Zoom Meeting Info Popover (Shield button) */}
+        {/* Zoom Meeting Info Popover */}
         {infoOpen && (
           <>
             <div
               className="fixed inset-0 z-40"
               onClick={() => setInfoOpen(false)}
             />
-            <div className="absolute left-3 top-12 w-80 max-w-[calc(100vw-1.5rem)] bg-[#242426] border border-white/15 rounded-2xl shadow-2xl p-4 z-50 space-y-3 text-xs">
+            <div className="absolute right-3 top-11 w-80 max-w-[calc(100vw-1.5rem)] bg-[#1F1F22] border border-white/15 rounded-2xl shadow-2xl p-4 z-50 space-y-3 text-xs">
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-sm text-white">
                   {meeting?.title}
@@ -930,7 +950,7 @@ export default function MeetingRoomPage() {
               <button
                 type="button"
                 onClick={() => handleCopy("invite")}
-                className="w-full py-2 rounded-xl bg-zoom-blue hover:bg-zoom-blueHover text-white font-semibold inline-flex items-center justify-center gap-1.5 transition"
+                className="w-full py-2 rounded-xl bg-[#0E72ED] hover:bg-[#0058CC] text-white font-semibold inline-flex items-center justify-center gap-1.5 transition"
               >
                 {copiedMode === "invite" ? (
                   <>
@@ -951,17 +971,16 @@ export default function MeetingRoomPage() {
 
       {/* Banners / Toasts */}
       {(toast || mediaWarning) && (
-        <div className="px-4 py-1.5 bg-blue-950/70 border-b border-blue-500/20 text-[11px] sm:text-xs text-blue-200 text-center shrink-0">
+        <div className="px-4 py-1.5 bg-[#0E72ED]/20 border-b border-[#0E72ED]/30 text-[11px] sm:text-xs text-blue-200 text-center shrink-0">
           {toast || mediaWarning}
         </div>
       )}
 
-      {/* Main Stage + Side Panel */}
-      <div className="flex-1 flex min-h-0 overflow-hidden">
-        <main className="flex-1 min-w-0 min-h-0 p-2.5 sm:p-4 flex flex-col gap-2.5 overflow-y-auto">
+      {/* Main Black Video Stage + Side Panel */}
+      <div className="flex-1 flex min-h-0 overflow-hidden bg-black">
+        <main className="flex-1 min-w-0 min-h-0 p-2 sm:p-4 flex flex-col gap-2.5 overflow-y-auto">
           {isSpeakerMode && featuredParticipant ? (
             <div className="flex-1 min-h-0 flex flex-col gap-2.5">
-              {/* Thumbnail filmstrip when 2+ participants or screen sharing */}
               {(orderedParticipants.length > 1 || screenStream) && (
                 <div className="flex gap-2 overflow-x-auto pb-1 shrink-0 h-28 sm:h-32">
                   {orderedParticipants.map((p) => {
@@ -976,6 +995,7 @@ export default function MeetingRoomPage() {
                           stream={isLocal ? localStream : remoteStreams[p.id] || null}
                           isLocal={isLocal}
                           compact={true}
+                          reaction={isLocal ? localReaction : ""}
                         />
                       </div>
                     );
@@ -983,7 +1003,6 @@ export default function MeetingRoomPage() {
                 </div>
               )}
 
-              {/* Main active stage */}
               <div className="flex-1 min-h-0">
                 {screenStream && me ? (
                   <VideoTile
@@ -1001,6 +1020,7 @@ export default function MeetingRoomPage() {
                         : remoteStreams[featuredParticipant.id] || null
                     }
                     isLocal={featuredParticipant.id === me?.id}
+                    reaction={featuredParticipant.id === me?.id ? localReaction : ""}
                   />
                 )}
               </div>
@@ -1017,6 +1037,7 @@ export default function MeetingRoomPage() {
                     participant={p}
                     stream={isLocal ? localStream : remoteStreams[p.id] || null}
                     isLocal={isLocal}
+                    reaction={isLocal ? localReaction : ""}
                   />
                 );
               })}
@@ -1054,13 +1075,19 @@ export default function MeetingRoomPage() {
         unreadChatCount={unreadChatCount}
         activePanel={activePanel}
         isHost={Boolean(me?.is_host)}
+        viewMode={viewMode}
         onToggleMute={handleToggleMute}
         onToggleVideo={handleToggleVideo}
         onToggleScreenShare={handleToggleScreenShare}
         onTogglePanel={(panel) =>
           setActivePanel((cur) => (cur === panel ? null : panel))
         }
+        onSendReaction={handleSendReaction}
+        onMuteAll={handleMuteAll}
         onOpenInvite={() => setInviteOpen(true)}
+        onToggleView={() =>
+          setViewMode((v) => (v === "gallery" ? "speaker" : "gallery"))
+        }
         onLeaveClick={handleLeaveClick}
       />
 
@@ -1071,7 +1098,7 @@ export default function MeetingRoomPage() {
             className="fixed inset-0 bg-black/65"
             onClick={() => setInviteOpen(false)}
           />
-          <div className="relative w-full max-w-md bg-[#242426] border border-white/15 rounded-2xl shadow-2xl p-5 z-10 space-y-4">
+          <div className="relative w-full max-w-md bg-[#1F1F22] border border-white/15 rounded-2xl shadow-2xl p-5 z-10 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-white">
                 Invite People to Join
@@ -1093,7 +1120,7 @@ export default function MeetingRoomPage() {
               <button
                 type="button"
                 onClick={() => handleCopy("invite")}
-                className="py-2.5 px-4 rounded-xl bg-zoom-blue hover:bg-zoom-blueHover text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
+                className="py-2.5 px-4 rounded-xl bg-[#0E72ED] hover:bg-[#0058CC] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
               >
                 {copiedMode === "invite" ? (
                   <>
@@ -1136,7 +1163,7 @@ export default function MeetingRoomPage() {
             className="fixed inset-0 bg-black/65"
             onClick={() => setLeaveConfirmOpen(false)}
           />
-          <div className="relative w-full max-w-xs bg-[#242426] border border-white/15 rounded-2xl shadow-2xl p-5 z-10 space-y-3 text-center">
+          <div className="relative w-full max-w-xs bg-[#1F1F22] border border-white/15 rounded-2xl shadow-2xl p-5 z-10 space-y-3 text-center">
             <h2 className="text-base font-semibold text-white">
               End Meeting for All?
             </h2>

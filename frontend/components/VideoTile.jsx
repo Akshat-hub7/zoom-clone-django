@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Mic, MicOff, MonitorUp, Shield } from "lucide-react";
+import { Mic, MicOff, MonitorUp } from "lucide-react";
 
 export default function VideoTile({
   participant,
@@ -9,6 +9,7 @@ export default function VideoTile({
   isLocal = false,
   isScreenTile = false,
   compact = false,
+  reaction = "",
 }) {
   const videoRef = useRef(null);
   const audioRef = useRef(null);
@@ -47,17 +48,13 @@ export default function VideoTile({
     }
   }, [stream, isLocal, isScreenTile]);
 
-  const isActiveVoice = !participant.is_muted && !isScreenTile;
-
   return (
     <div
-      className={`relative rounded-xl overflow-hidden bg-[#242426] flex items-center justify-center w-full h-full transition-all ${
+      className={`relative rounded-lg overflow-hidden bg-[#1D1D1F] flex items-center justify-center w-full h-full transition-all ${
         compact ? "min-h-[96px]" : "min-h-[170px] sm:min-h-[220px]"
       } ${
         isScreenTile
           ? "ring-2 ring-emerald-500/70"
-          : isActiveVoice
-          ? "ring-2 ring-emerald-400/75"
           : "ring-1 ring-white/10"
       }`}
     >
@@ -89,27 +86,25 @@ export default function VideoTile({
         </div>
       )}
 
-      {/* Top right subtle badges */}
-      {!compact && (
-        <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
-          {participant.is_screen_sharing && !isScreenTile && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/90 text-white text-[10px] font-semibold">
-              <MonitorUp className="w-3 h-3" />
-              Sharing
-            </span>
-          )}
-          {participant.is_host && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/55 text-blue-300 text-[10px] font-semibold border border-white/10">
-              <Shield className="w-3 h-3" />
-              Host
-            </span>
-          )}
+      {/* Reaction overlay */}
+      {reaction && (
+        <div className="absolute top-3 left-3 text-3xl animate-bounce drop-shadow-lg">
+          {reaction}
+        </div>
+      )}
+
+      {!compact && participant.is_screen_sharing && !isScreenTile && (
+        <div className="absolute top-2.5 right-2.5">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/90 text-white text-[10px] font-semibold">
+            <MonitorUp className="w-3 h-3" />
+            Sharing
+          </span>
         </div>
       )}
 
       {/* Zoom-authentic bottom-left translucent nameplate */}
       <div
-        className={`absolute flex items-center gap-1.5 rounded-md bg-black/65 backdrop-blur-xs text-white font-medium max-w-[88%] ${
+        className={`absolute flex items-center gap-1.5 rounded-md bg-black/60 backdrop-blur-xs text-white font-normal max-w-[88%] ${
           compact ? "bottom-1.5 left-1.5 px-1.5 py-0.5 text-[10px]" : "bottom-2.5 left-2.5 px-2.5 py-1 text-xs"
         }`}
       >

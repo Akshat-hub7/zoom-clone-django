@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, Calendar, Check, Copy, Play } from "lucide-react";
-import Navbar from "@/components/Navbar";
+import AppShell from "@/components/AppShell";
 import {
   api,
   formatInviteText,
@@ -24,6 +25,7 @@ function getDefaultDateAndTime() {
 }
 
 export default function SchedulePage() {
+  const router = useRouter();
   const [user, setUser] = useState(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -33,21 +35,65 @@ export default function SchedulePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [createdMeeting, setCreatedMeeting] = useState(null);
-  const [copiedMode, setCopiedMode] = useState(""); // "" | "invite" | "link"
+  const [copiedMode, setCopiedMode] = useState("");
+  const [prefs, setPrefs] = useState({ muteOnJoin: false, videoOffOnJoin: false });
 
   useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("zoom_prefs") || "{}");
+      setPrefs({
+        muteOnJoin: Boolean(saved.muteOnJoin),
+        videoOffOnJoin: Boolean(saved.videoOffOnJoin),
+      });
+    } catch {
+      // ignore
+    }
+
     api
       .getMe()
       .then((res) => {
         if (res.user) {
           setUser(res.user);
           setTitle(
-            (prev) => prev || `${res.user.first_name || res.user.display_name}'s Zoom Meeting`
+            (prev) =>
+              prev || `${res.user.first_name || res.user.display_name}'s Zoom Meeting`
           );
         }
       })
       .catch(() => {});
   }, []);
+
+  const updatePref = (key, value) => {
+    setPrefs((prev) => {
+      const next = { ...prev, [key]: value };
+      try {
+        localStorage.setItem("zoom_prefs", JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const handleInstantMeeting = async () => {
+    const res = await api.createInstant({
+      is_muted: prefs.muteOnJoin,
+      is_video_off: prefs.videoOffOnJoin,
+    });
+    const code = res.meeting.meeting_code;
+    try {
+      sessionStorage.setItem(`zoom_participant_${code}`, JSON.stringify(res.participant));
+    } catch {
+      // ignore
+    }
+    router.push(`/meeting/${code}`);
+  };
+
+  const handleLogout = async () => {
+    await api.logout();
+    setUser(null);
+    router.push("/login");
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -97,18 +143,22 @@ export default function SchedulePage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-zoom-bg flex flex-col">
-      <Navbar user={user} />
-
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-lg bg-white rounded-3xl border border-slate-200/80 shadow-zoom p-5 sm:p-8 space-y-5">
+    <AppShell
+      user={user}
+      onInstantMeeting={handleInstantMeeting}
+      onLogout={handleLogout}
+      prefs={prefs}
+      onUpdatePref={updatePref}
+    >
+      <div className="flex items-center justify-center p-4 sm:p-8 min-h-full">
+        <div className="w-full max-w-lg bg-white rounded-3xl border border-slate-200/90 shadow-xs p-5 sm:p-8 space-y-5">
           <div>
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 mb-3"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Back to Dashboard
+              Back to Home
             </Link>
             <h1 className="text-2xl font-bold text-slate-900">
               {createdMeeting ? "Meeting Scheduled" : "Schedule Meeting"}
@@ -127,7 +177,7 @@ export default function SchedulePage() {
                   <h2 className="font-bold text-slate-900 text-base">
                     {createdMeeting.title}
                   </h2>
-                  <span className="font-mono text-xs bg-blue-50 text-zoom-blue px-2.5 py-1 rounded-lg font-semibold">
+                  <span className="font-mono text-xs bg-blue-50 text-[#0E72ED] px-2.5 py-1 rounded-lg font-semibold">
                     ID: {formatMeetingCode(createdMeeting.meeting_code)}
                   </span>
                 </div>
@@ -136,7 +186,7 @@ export default function SchedulePage() {
                 )}
                 <div className="text-xs text-slate-600 flex flex-wrap gap-3 pt-1">
                   <span className="inline-flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5 text-zoom-blue" />
+                    <Calendar className="w-3.5 h-3.5 text-[#0E72ED]" />
                     {formatLocalDateTime(createdMeeting.scheduled_start)}
                   </span>
                   <span>• {createdMeeting.duration_minutes} mins</span>
@@ -156,7 +206,7 @@ export default function SchedulePage() {
                 <button
                   type="button"
                   onClick={() => handleCopy("invite")}
-                  className="py-2.5 px-4 rounded-xl bg-zoom-blue hover:bg-zoom-blueHover text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition min-h-[44px]"
+                  className="py-2.5 px-4 rounded-xl bg-[#0E72ED] hover:bg-[#0058CC] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition min-h-[44px]"
                 >
                   {copiedMode === "invite" ? (
                     <>
@@ -198,10 +248,10 @@ export default function SchedulePage() {
                   Start Now
                 </Link>
                 <Link
-                  href="/"
+                  href="/meetings"
                   className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-medium text-center hover:bg-slate-50 transition min-h-[44px] flex items-center justify-center"
                 >
-                  Done
+                  View in Meetings
                 </Link>
               </div>
             </div>
@@ -218,7 +268,7 @@ export default function SchedulePage() {
                   placeholder="Weekly Team Sync"
                   required
                   maxLength={200}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue focus:ring-2 focus:ring-blue-100 outline-none"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-[#0E72ED] focus:ring-2 focus:ring-blue-100 outline-none"
                 />
               </div>
 
@@ -231,7 +281,7 @@ export default function SchedulePage() {
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Agenda items or notes..."
                   rows={3}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue focus:ring-2 focus:ring-blue-100 outline-none resize-none"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-[#0E72ED] focus:ring-2 focus:ring-blue-100 outline-none resize-none"
                 />
               </div>
 
@@ -245,7 +295,7 @@ export default function SchedulePage() {
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
                     required
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-[#0E72ED] outline-none"
                   />
                 </div>
                 <div>
@@ -257,7 +307,7 @@ export default function SchedulePage() {
                     value={time}
                     onChange={(e) => setTime(e.target.value)}
                     required
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-[#0E72ED] outline-none"
                   />
                 </div>
                 <div>
@@ -267,7 +317,7 @@ export default function SchedulePage() {
                   <select
                     value={duration}
                     onChange={(e) => setDuration(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm bg-white focus:border-zoom-blue outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm bg-white focus:border-[#0E72ED] outline-none"
                   >
                     <option value={15}>15 min</option>
                     <option value={30}>30 min</option>
@@ -295,15 +345,15 @@ export default function SchedulePage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 py-2.5 rounded-xl bg-zoom-blue hover:bg-zoom-blueHover disabled:opacity-60 text-white text-sm font-semibold transition min-h-[44px]"
+                  className="flex-1 py-2.5 rounded-xl bg-[#0E72ED] hover:bg-[#0058CC] disabled:opacity-60 text-white text-sm font-semibold transition min-h-[44px]"
                 >
-                  {saving ? "Saving..." : "Save Meeting"}
+                  {saving ? "Saving..." : "Save"}
                 </button>
               </div>
             </form>
           )}
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

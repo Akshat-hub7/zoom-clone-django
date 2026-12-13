@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Video, MicOff, VideoOff, ShieldCheck } from "lucide-react";
-import Navbar from "@/components/Navbar";
+import AppShell from "@/components/AppShell";
 import { api, extractMeetingCode, formatMeetingCode } from "@/lib/api";
 
 export default function JoinPage() {
@@ -16,6 +16,7 @@ export default function JoinPage() {
   const [turnOffVideo, setTurnOffVideo] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [prefs, setPrefs] = useState({ muteOnJoin: false, videoOffOnJoin: false });
 
   useEffect(() => {
     api
@@ -29,13 +30,35 @@ export default function JoinPage() {
       .catch(() => {});
 
     try {
-      const prefs = JSON.parse(localStorage.getItem("zoom_prefs") || "{}");
-      setMuteAudio(Boolean(prefs.muteOnJoin));
-      setTurnOffVideo(Boolean(prefs.videoOffOnJoin));
+      const saved = JSON.parse(localStorage.getItem("zoom_prefs") || "{}");
+      setPrefs({
+        muteOnJoin: Boolean(saved.muteOnJoin),
+        videoOffOnJoin: Boolean(saved.videoOffOnJoin),
+      });
+      setMuteAudio(Boolean(saved.muteOnJoin));
+      setTurnOffVideo(Boolean(saved.videoOffOnJoin));
     } catch {
       // ignore
     }
   }, []);
+
+  const updatePref = (key, value) => {
+    setPrefs((prev) => {
+      const next = { ...prev, [key]: value };
+      try {
+        localStorage.setItem("zoom_prefs", JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const handleLogout = async () => {
+    await api.logout();
+    setUser(null);
+    router.push("/login");
+  };
 
   const parsedCode = extractMeetingCode(meetingInput);
   const isFormValid = Boolean(parsedCode) && displayName.trim().length > 0;
@@ -69,18 +92,21 @@ export default function JoinPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-zoom-bg flex flex-col">
-      <Navbar user={user} />
-
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-zoom p-5 sm:p-8 space-y-5">
+    <AppShell
+      user={user}
+      onLogout={handleLogout}
+      prefs={prefs}
+      onUpdatePref={updatePref}
+    >
+      <div className="flex items-center justify-center p-4 sm:p-8 min-h-full">
+        <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 shadow-xs p-5 sm:p-8 space-y-5">
           <div>
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 mb-3"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Back to Dashboard
+              Back to Home
             </Link>
             <h1 className="text-2xl font-bold text-slate-900">Join Meeting</h1>
             <p className="text-sm text-slate-500 mt-1">
@@ -101,7 +127,7 @@ export default function JoinPage() {
                   setError("");
                 }}
                 placeholder="382 928 5838 or paste full Zoom invite..."
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue focus:ring-2 focus:ring-blue-100 outline-none transition resize-none"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-[#0E72ED] focus:ring-2 focus:ring-blue-100 outline-none transition resize-none"
               />
               {parsedCode && (
                 <p className="text-xs text-emerald-600 mt-1.5 flex items-center gap-1 font-medium">
@@ -121,7 +147,7 @@ export default function JoinPage() {
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Enter your name"
                 maxLength={100}
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue focus:ring-2 focus:ring-blue-100 outline-none transition"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-[#0E72ED] focus:ring-2 focus:ring-blue-100 outline-none transition"
               />
             </div>
 
@@ -131,7 +157,7 @@ export default function JoinPage() {
                   type="checkbox"
                   checked={muteAudio}
                   onChange={(e) => setMuteAudio(e.target.checked)}
-                  className="w-4 h-4 accent-zoom-blue rounded"
+                  className="w-4 h-4 accent-[#0E72ED] rounded"
                 />
                 <MicOff className="w-4 h-4 text-slate-400" />
                 Do not connect to audio
@@ -142,7 +168,7 @@ export default function JoinPage() {
                   type="checkbox"
                   checked={turnOffVideo}
                   onChange={(e) => setTurnOffVideo(e.target.checked)}
-                  className="w-4 h-4 accent-zoom-blue rounded"
+                  className="w-4 h-4 accent-[#0E72ED] rounded"
                 />
                 <VideoOff className="w-4 h-4 text-slate-400" />
                 Turn off my video
@@ -165,7 +191,7 @@ export default function JoinPage() {
               <button
                 type="submit"
                 disabled={!isFormValid || submitting}
-                className="flex-1 py-2.5 rounded-xl bg-zoom-blue hover:bg-zoom-blueHover disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-semibold flex items-center justify-center gap-2 transition min-h-[44px]"
+                className="flex-1 py-2.5 rounded-xl bg-[#0E72ED] hover:bg-[#0058CC] disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-semibold flex items-center justify-center gap-2 transition min-h-[44px]"
               >
                 <Video className="w-4 h-4" />
                 {submitting ? "Joining..." : "Join"}
@@ -173,7 +199,7 @@ export default function JoinPage() {
             </div>
           </form>
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

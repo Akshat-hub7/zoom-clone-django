@@ -1,23 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Video,
   PlusSquare,
   Calendar,
   MonitorUp,
-  Search,
-  RefreshCw,
+  Sparkles,
+  Plus,
+  ChevronRight,
+  Info,
+  X,
 } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Sidebar from "@/components/Sidebar";
+import AppShell from "@/components/AppShell";
 import ActionTile from "@/components/ActionTile";
 import MeetingCard from "@/components/MeetingCard";
 import Modal from "@/components/Modal";
 import { api, extractMeetingCode } from "@/lib/api";
 
-export default function DashboardPage() {
+export default function HomePage() {
   const router = useRouter();
   const [user, setUser] = useState(null);
   const [upcoming, setUpcoming] = useState([]);
@@ -28,11 +31,15 @@ export default function DashboardPage() {
   const [creatingInstant, setCreatingInstant] = useState(false);
   const [error, setError] = useState("");
 
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [agendaTab, setAgendaTab] = useState("upcoming"); // "upcoming" | "recent"
+  const [showTip, setShowTip] = useState(true);
+
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [shareCodeInput, setShareCodeInput] = useState("");
   const [shareError, setShareError] = useState("");
+
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [notesText, setNotesText] = useState("");
 
   const [prefs, setPrefs] = useState({
     muteOnJoin: false,
@@ -53,8 +60,9 @@ export default function DashboardPage() {
         muteOnJoin: Boolean(saved.muteOnJoin),
         videoOffOnJoin: Boolean(saved.videoOffOnJoin),
       });
+      setNotesText(localStorage.getItem("zoom_my_notes") || "");
     } catch {
-      // ignore storage errors
+      // ignore
     }
   }, []);
 
@@ -70,6 +78,15 @@ export default function DashboardPage() {
     });
   };
 
+  const handleNotesChange = (val) => {
+    setNotesText(val);
+    try {
+      localStorage.setItem("zoom_my_notes", val);
+    } catch {
+      // ignore
+    }
+  };
+
   const loadDashboard = useCallback(async (q = "") => {
     try {
       setError("");
@@ -83,7 +100,7 @@ export default function DashboardPage() {
       setLiveMeetings(upData.live || []);
       setRecent(recData.meetings || []);
     } catch (err) {
-      setError(err.message || "Could not load dashboard data.");
+      setError(err.message || "Could not load meetings.");
     } finally {
       setLoading(false);
     }
@@ -161,275 +178,217 @@ export default function DashboardPage() {
     day: "numeric",
     year: "numeric",
   });
+  const shortToday = now.toLocaleDateString([], {
+    month: "short",
+    day: "numeric",
+  });
+
+  const combinedUpcoming = [...liveMeetings, ...upcoming];
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-zoom-bg overflow-x-hidden">
-      <Navbar
-        user={user}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onOpenMenu={() => setSidebarOpen(true)}
-        onOpenSettings={() => setSettingsOpen(true)}
-        onLogout={handleLogout}
-      />
-
-      <div className="flex flex-1 min-w-0">
-        <Sidebar
-          open={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-          onInstantMeeting={handleInstantMeeting}
-        />
-
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full space-y-6">
-          {/* Mobile search */}
-          <div className="sm:hidden relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search meetings or ID..."
-              className="w-full pl-10 pr-4 py-2.5 text-base sm:text-sm bg-white border border-slate-200 rounded-xl outline-none focus:border-zoom-blue"
-            />
+    <AppShell
+      user={user}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      onInstantMeeting={handleInstantMeeting}
+      onLogout={handleLogout}
+      prefs={prefs}
+      onUpdatePref={updatePref}
+      liveCount={liveMeetings.length}
+    >
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-7">
+        {/* Centered Zoom Clock + Date */}
+        <section className="text-center space-y-1">
+          <div className="text-3xl sm:text-[42px] font-bold tracking-tight text-slate-900 tabular-nums leading-none">
+            {timeString}
           </div>
+          <p className="text-xs sm:text-sm text-slate-500 font-medium pt-1">
+            {dateString}
+          </p>
+        </section>
 
-          {error && (
-            <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-2xl text-sm flex items-center justify-between gap-2">
-              <span className="min-w-0 break-words">{error}</span>
+        {/* Centered 5 Horizontal Squircle Action Tiles */}
+        <section className="flex items-start justify-center flex-wrap gap-4 sm:gap-7">
+          <ActionTile
+            icon={Video}
+            label="New meeting"
+            variant="orange"
+            loading={creatingInstant}
+            onClick={handleInstantMeeting}
+          />
+          <ActionTile
+            icon={PlusSquare}
+            label="Join"
+            variant="blue"
+            onClick={() => router.push("/join")}
+          />
+          <ActionTile
+            icon={Calendar}
+            label="Schedule"
+            variant="blue"
+            onClick={() => router.push("/schedule")}
+          />
+          <ActionTile
+            icon={MonitorUp}
+            label="Share screen"
+            variant="blue"
+            onClick={() => {
+              setShareError("");
+              setShareCodeInput("");
+              setShareModalOpen(true);
+            }}
+          />
+          <ActionTile
+            icon={Sparkles}
+            label="My Notes"
+            variant="blue"
+            onClick={() => setNotesOpen(true)}
+          />
+        </section>
+
+        {error && (
+          <div className="max-w-xl mx-auto bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-xs flex items-center justify-between">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => loadDashboard(searchQuery)}
+              className="font-semibold underline ml-3"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* Centered Zoom Agenda Card */}
+        <section className="max-w-xl mx-auto space-y-3">
+          {showTip && (
+            <div className="rounded-xl border border-blue-200 bg-blue-50/40 px-3.5 py-2.5 flex items-start justify-between gap-3 text-xs text-slate-700">
+              <div className="flex items-start gap-2.5">
+                <Info className="w-4 h-4 text-[#0E72ED] shrink-0 mt-0.5" />
+                <p className="leading-relaxed">
+                  Share any meeting invitation to let teammates join by link or 10-digit Meeting ID.{" "}
+                  <Link href="/schedule" className="text-[#0E72ED] font-medium hover:underline">
+                    Schedule a meeting
+                  </Link>
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => loadDashboard(searchQuery)}
-                className="text-xs font-semibold underline shrink-0"
+                onClick={() => setShowTip(false)}
+                aria-label="Dismiss tip"
+                className="text-slate-400 hover:text-slate-600 p-0.5"
               >
-                Retry
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
-          {/* Zoom Workplace Home: 2x2 Action Tiles (left) + Scenic Clock Card (right) */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
-            <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 shadow-zoom p-6 sm:p-8 flex flex-col justify-center">
-              <div className="grid grid-cols-2 gap-x-6 gap-y-6 max-w-[260px] sm:max-w-[280px] mx-auto w-full">
-                <ActionTile
-                  icon={Video}
-                  label="New Meeting"
-                  variant="orange"
-                  loading={creatingInstant}
-                  onClick={handleInstantMeeting}
-                />
-                <ActionTile
-                  icon={PlusSquare}
-                  label="Join"
-                  variant="blue"
-                  onClick={() => router.push("/join")}
-                />
-                <ActionTile
-                  icon={Calendar}
-                  label="Schedule"
-                  variant="blue"
-                  onClick={() => router.push("/schedule")}
-                />
-                <ActionTile
-                  icon={MonitorUp}
-                  label="Share Screen"
-                  variant="blue"
-                  onClick={() => {
-                    setShareError("");
-                    setShareCodeInput("");
-                    setShareModalOpen(true);
-                  }}
-                />
+          <div className="rounded-2xl border border-slate-200/90 bg-white shadow-xs overflow-hidden">
+            {/* Agenda Header Bar */}
+            <div className="px-4 py-2.5 bg-[#F8F9FB] border-b border-slate-200/80 flex items-center justify-between gap-2">
+              <Link
+                href="/schedule"
+                title="Schedule new meeting"
+                className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-200/70 transition"
+              >
+                <Plus className="w-4 h-4" />
+              </Link>
+
+              <span className="text-xs sm:text-sm font-semibold text-slate-800">
+                Today, {shortToday}
+              </span>
+
+              <div className="flex items-center bg-slate-200/70 p-0.5 rounded-lg text-[11px] font-medium">
+                <button
+                  type="button"
+                  onClick={() => setAgendaTab("upcoming")}
+                  className={`px-2.5 py-1 rounded-md transition ${
+                    agendaTab === "upcoming"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Upcoming ({combinedUpcoming.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAgendaTab("recent")}
+                  className={`px-2.5 py-1 rounded-md transition ${
+                    agendaTab === "recent"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Recent ({recent.length})
+                </button>
               </div>
             </div>
 
-            {/* Zoom Scenic Clock & Date Widget */}
-            <div className="lg:col-span-7 rounded-3xl bg-gradient-to-br from-[#16233E] via-[#1B3A7A] to-[#0B5CFF] text-white p-6 sm:p-8 shadow-zoomTile flex flex-col justify-between relative overflow-hidden min-h-[210px]">
-              <div className="absolute -right-8 -top-8 w-44 h-44 rounded-full bg-white/10 blur-xl" />
-              <div className="absolute -left-10 -bottom-10 w-40 h-40 rounded-full bg-sky-300/10 blur-xl" />
-
-              <div className="relative z-10 flex items-center justify-between gap-2">
-                <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider bg-white/15 px-3 py-1 rounded-full">
-                    {user ? `${user.display_name}` : "Zoom Workplace"}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => loadDashboard(searchQuery)}
-                  title="Refresh meetings"
-                  aria-label="Refresh meetings"
-                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="relative z-10 my-4">
-                <div className="text-4xl sm:text-5xl font-bold tracking-tight tabular-nums">
-                  {timeString}
-                </div>
-                <p className="text-blue-100 text-sm sm:text-base mt-1.5 font-medium">
-                  {dateString}
-                </p>
-              </div>
-
-              <div className="relative z-10 flex items-center gap-3 text-xs text-blue-100/90 pt-3 border-t border-white/15 flex-wrap">
-                <span>{liveMeetings.length} live now</span>
-                <span>•</span>
-                <span>{upcoming.length} upcoming scheduled</span>
-                <span>•</span>
-                <span>{recent.length} recent</span>
-              </div>
-            </div>
-          </section>
-
-          {/* Live Meetings */}
-          {liveMeetings.length > 0 && (
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Live Now
-                </h2>
-              </div>
-              <div className="space-y-3">
-                {liveMeetings.map((m) => (
-                  <MeetingCard key={m.id} meeting={m} variant="live" />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Upcoming & Recent Lists */}
-          <section className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            <div className="space-y-3 min-w-0">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold text-slate-900">
-                  Upcoming Meetings
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => router.push("/schedule")}
-                  className="text-xs font-semibold text-zoom-blue hover:underline"
-                >
-                  + Schedule new
-                </button>
-              </div>
-
+            {/* Agenda List */}
+            <div className="p-3 sm:p-4 space-y-2.5 min-h-[190px]">
               {loading ? (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {[1, 2, 3].map((n) => (
                     <div
                       key={n}
-                      className="h-24 rounded-2xl bg-white border border-slate-200/70 animate-pulse"
+                      className="h-20 rounded-xl bg-slate-100 animate-pulse"
                     />
                   ))}
                 </div>
-              ) : upcoming.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
-                  <p className="text-sm font-medium text-slate-700">
-                    No upcoming meetings scheduled
-                  </p>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Schedule a meeting to generate a shareable invitation.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {upcoming.map((m) => (
-                    <MeetingCard key={m.id} meeting={m} variant="upcoming" />
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-3 min-w-0">
-              <h2 className="text-base font-bold text-slate-900">
-                Recent Meetings
-              </h2>
-
-              {loading ? (
-                <div className="space-y-3">
-                  {[1, 2, 3].map((n) => (
-                    <div
-                      key={n}
-                      className="h-24 rounded-2xl bg-white border border-slate-200/70 animate-pulse"
+              ) : agendaTab === "upcoming" ? (
+                combinedUpcoming.length === 0 ? (
+                  <div className="py-10 text-center space-y-1.5">
+                    <p className="text-sm font-medium text-slate-700">
+                      No upcoming meetings
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Click Schedule or New meeting above to start one.
+                    </p>
+                  </div>
+                ) : (
+                  combinedUpcoming.map((m) => (
+                    <MeetingCard
+                      key={m.id}
+                      meeting={m}
+                      variant={m.status === "live" ? "live" : "upcoming"}
                     />
-                  ))}
-                </div>
+                  ))
+                )
               ) : recent.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+                <div className="py-10 text-center space-y-1.5">
                   <p className="text-sm font-medium text-slate-700">
                     No recent ended meetings
                   </p>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Completed meetings will appear here automatically.
+                  <p className="text-xs text-slate-500">
+                    Completed meetings appear here automatically.
                   </p>
                 </div>
               ) : (
-                <div className="space-y-3">
-                  {recent.map((m) => (
-                    <MeetingCard key={m.id} meeting={m} variant="recent" />
-                  ))}
-                </div>
+                recent.map((m) => (
+                  <MeetingCard key={m.id} meeting={m} variant="recent" />
+                ))
               )}
             </div>
-          </section>
-        </main>
-      </div>
 
-      {/* Settings Modal */}
-      <Modal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        title="Meeting & Media Preferences"
-      >
-        <div className="space-y-4">
-          <label className="flex items-center justify-between gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200/70 cursor-pointer">
-            <div>
-              <p className="text-sm font-medium text-slate-900">
-                Mute microphone when joining
-              </p>
-              <p className="text-xs text-slate-500">
-                Start meetings with your mic muted by default.
-              </p>
+            {/* Agenda Footer */}
+            <div className="px-4 py-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+              <Link
+                href="/meetings"
+                className="text-slate-600 hover:text-slate-900 font-medium inline-flex items-center gap-1"
+              >
+                Open full calendar & meetings
+                <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                href="/join"
+                className="text-[#0E72ED] font-medium hover:underline"
+              >
+                Join by ID
+              </Link>
             </div>
-            <input
-              type="checkbox"
-              checked={prefs.muteOnJoin}
-              onChange={(e) => updatePref("muteOnJoin", e.target.checked)}
-              className="w-4 h-4 accent-zoom-blue shrink-0"
-            />
-          </label>
-
-          <label className="flex items-center justify-between gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200/70 cursor-pointer">
-            <div>
-              <p className="text-sm font-medium text-slate-900">
-                Turn off camera when joining
-              </p>
-              <p className="text-xs text-slate-500">
-                Join rooms with video disabled until you toggle it on.
-              </p>
-            </div>
-            <input
-              type="checkbox"
-              checked={prefs.videoOffOnJoin}
-              onChange={(e) => updatePref("videoOffOnJoin", e.target.checked)}
-              className="w-4 h-4 accent-zoom-blue shrink-0"
-            />
-          </label>
-
-          <div className="pt-2 flex justify-end">
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(false)}
-              className="px-4 py-2 rounded-xl bg-zoom-blue text-white text-sm font-medium hover:bg-zoom-blueHover transition"
-            >
-              Done
-            </button>
           </div>
-        </div>
-      </Modal>
+        </section>
+      </div>
 
       {/* Share Screen Modal */}
       <Modal
@@ -439,9 +398,8 @@ export default function DashboardPage() {
       >
         <form onSubmit={handleShareScreenSubmit} className="space-y-4">
           <p className="text-sm text-slate-600">
-            Enter a 10-digit Meeting ID or paste a Zoom invitation to join and immediately share your screen, or start an instant meeting.
+            Enter a 10-digit Meeting ID or paste an invitation to share your screen, or start an instant meeting.
           </p>
-
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Meeting ID or Invite Link
@@ -451,13 +409,12 @@ export default function DashboardPage() {
               value={shareCodeInput}
               onChange={(e) => setShareCodeInput(e.target.value)}
               placeholder="e.g. 842 910 4752"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-[#0E72ED] outline-none"
             />
             {shareError && (
               <p className="text-xs text-rose-600 mt-1.5">{shareError}</p>
             )}
           </div>
-
           <div className="flex items-center justify-between gap-2 pt-2 flex-wrap">
             <button
               type="button"
@@ -471,13 +428,43 @@ export default function DashboardPage() {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-zoom-blue text-white text-sm font-medium hover:bg-zoom-blueHover"
+              className="px-4 py-2 rounded-xl bg-[#0E72ED] text-white text-sm font-medium hover:bg-[#0058CC]"
             >
               Continue to Share
             </button>
           </div>
         </form>
       </Modal>
-    </div>
+
+      {/* My Notes Modal */}
+      <Modal
+        open={notesOpen}
+        onClose={() => setNotesOpen(false)}
+        title="My Meeting Notes"
+        maxWidth="max-w-lg"
+      >
+        <div className="space-y-3">
+          <p className="text-xs text-slate-500">
+            Personal notes saved locally in your browser.
+          </p>
+          <textarea
+            rows={7}
+            value={notesText}
+            onChange={(e) => handleNotesChange(e.target.value)}
+            placeholder="Write agenda items, action points, or meeting notes..."
+            className="w-full p-3.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#0E72ED] text-base sm:text-sm outline-none resize-none"
+          />
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setNotesOpen(false)}
+              className="px-4 py-2 rounded-xl bg-[#0E72ED] text-white text-sm font-medium hover:bg-[#0058CC]"
+            >
+              Save & Close
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </AppShell>
   );
 }

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Calendar, MicOff, Video, VideoOff, Users } from "lucide-react";
-import Navbar from "@/components/Navbar";
+import AppShell from "@/components/AppShell";
 import { api, formatLocalDateTime, formatMeetingCode } from "@/lib/api";
 
 export default function JoinInvitePage() {
@@ -22,12 +22,17 @@ export default function JoinInvitePage() {
   const [turnOffVideo, setTurnOffVideo] = useState(false);
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState("");
+  const [prefs, setPrefs] = useState({ muteOnJoin: false, videoOffOnJoin: false });
 
   useEffect(() => {
     try {
-      const prefs = JSON.parse(localStorage.getItem("zoom_prefs") || "{}");
-      setMuteAudio(Boolean(prefs.muteOnJoin));
-      setTurnOffVideo(Boolean(prefs.videoOffOnJoin));
+      const saved = JSON.parse(localStorage.getItem("zoom_prefs") || "{}");
+      setPrefs({
+        muteOnJoin: Boolean(saved.muteOnJoin),
+        videoOffOnJoin: Boolean(saved.videoOffOnJoin),
+      });
+      setMuteAudio(Boolean(saved.muteOnJoin));
+      setTurnOffVideo(Boolean(saved.videoOffOnJoin));
     } catch {
       // ignore
     }
@@ -49,6 +54,24 @@ export default function JoinInvitePage() {
       }
     );
   }, [rawCode]);
+
+  const updatePref = (key, value) => {
+    setPrefs((prev) => {
+      const next = { ...prev, [key]: value };
+      try {
+        localStorage.setItem("zoom_prefs", JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const handleLogout = async () => {
+    await api.logout();
+    setUser(null);
+    router.push("/login");
+  };
 
   const handleJoin = async (e) => {
     e.preventDefault();
@@ -72,8 +95,7 @@ export default function JoinInvitePage() {
       const wantShare =
         typeof window !== "undefined" &&
         new URLSearchParams(window.location.search).get("share") === "1";
-      const shareFlag = wantShare ? "?share=1" : "";
-      router.push(`/meeting/${meeting.meeting_code}${shareFlag}`);
+      router.push(`/meeting/${meeting.meeting_code}${wantShare ? "?share=1" : ""}`);
     } catch (err) {
       setJoinError(err.message || "Could not join meeting.");
       setJoining(false);
@@ -81,22 +103,25 @@ export default function JoinInvitePage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-zoom-bg flex flex-col">
-      <Navbar user={user} />
-
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-zoom p-6 sm:p-8 space-y-5">
+    <AppShell
+      user={user}
+      onLogout={handleLogout}
+      prefs={prefs}
+      onUpdatePref={updatePref}
+    >
+      <div className="flex items-center justify-center p-4 sm:p-8 min-h-full">
+        <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 shadow-xs p-5 sm:p-8 space-y-5">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Back to Dashboard
+            Back to Home
           </Link>
 
           {loading ? (
             <div className="py-12 text-center space-y-3">
-              <div className="w-8 h-8 border-2 border-zoom-blue border-t-transparent rounded-full animate-spin mx-auto" />
+              <div className="w-8 h-8 border-2 border-[#0E72ED] border-t-transparent rounded-full animate-spin mx-auto" />
               <p className="text-sm text-slate-500">Checking meeting invite...</p>
             </div>
           ) : notFoundError ? (
@@ -108,7 +133,7 @@ export default function JoinInvitePage() {
               <p className="text-sm text-slate-500">{notFoundError}</p>
               <Link
                 href="/join"
-                className="inline-block px-5 py-2.5 rounded-xl bg-zoom-blue text-white text-sm font-medium hover:bg-zoom-blueHover"
+                className="inline-block px-5 py-2.5 rounded-xl bg-[#0E72ED] text-white text-sm font-medium hover:bg-[#0058CC]"
               >
                 Try Another ID
               </Link>
@@ -121,7 +146,7 @@ export default function JoinInvitePage() {
               </p>
               <Link
                 href="/"
-                className="inline-block px-5 py-2.5 rounded-xl bg-zoom-blue text-white text-sm font-medium hover:bg-zoom-blueHover"
+                className="inline-block px-5 py-2.5 rounded-xl bg-[#0E72ED] text-white text-sm font-medium hover:bg-[#0058CC]"
               >
                 Return Home
               </Link>
@@ -130,7 +155,7 @@ export default function JoinInvitePage() {
             <>
               <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200/70 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zoom-blue">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0E72ED]">
                     {meeting.status === "live" ? "Live Meeting" : "Scheduled Meeting"}
                   </span>
                   <span className="text-xs font-mono text-slate-500">
@@ -141,7 +166,7 @@ export default function JoinInvitePage() {
                 {meeting.description && (
                   <p className="text-xs text-slate-500">{meeting.description}</p>
                 )}
-                <div className="flex items-center gap-3 text-xs text-slate-500 pt-1">
+                <div className="flex items-center flex-wrap gap-3 text-xs text-slate-500 pt-1">
                   <span>Host: {meeting.host_name}</span>
                   {meeting.scheduled_start && (
                     <span className="inline-flex items-center gap-1">
@@ -168,7 +193,7 @@ export default function JoinInvitePage() {
                     placeholder="Enter your name to join"
                     required
                     maxLength={100}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue focus:ring-2 focus:ring-blue-100 outline-none"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-[#0E72ED] focus:ring-2 focus:ring-blue-100 outline-none"
                   />
                 </div>
 
@@ -178,7 +203,7 @@ export default function JoinInvitePage() {
                       type="checkbox"
                       checked={muteAudio}
                       onChange={(e) => setMuteAudio(e.target.checked)}
-                      className="w-4 h-4 accent-zoom-blue"
+                      className="w-4 h-4 accent-[#0E72ED]"
                     />
                     <MicOff className="w-4 h-4 text-slate-400" />
                     Join with microphone muted
@@ -188,7 +213,7 @@ export default function JoinInvitePage() {
                       type="checkbox"
                       checked={turnOffVideo}
                       onChange={(e) => setTurnOffVideo(e.target.checked)}
-                      className="w-4 h-4 accent-zoom-blue"
+                      className="w-4 h-4 accent-[#0E72ED]"
                     />
                     <VideoOff className="w-4 h-4 text-slate-400" />
                     Join with camera off
@@ -204,7 +229,7 @@ export default function JoinInvitePage() {
                 <button
                   type="submit"
                   disabled={!displayName.trim() || joining}
-                  className="w-full py-2.5 rounded-xl bg-zoom-blue hover:bg-zoom-blueHover disabled:bg-slate-300 text-white text-sm font-semibold flex items-center justify-center gap-2 transition"
+                  className="w-full py-2.5 rounded-xl bg-[#0E72ED] hover:bg-[#0058CC] disabled:bg-slate-300 text-white text-sm font-semibold flex items-center justify-center gap-2 transition min-h-[44px]"
                 >
                   <Video className="w-4 h-4" />
                   {joining ? "Joining Room..." : "Join Meeting"}
@@ -213,7 +238,7 @@ export default function JoinInvitePage() {
             </>
           )}
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
