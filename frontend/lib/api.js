@@ -174,6 +174,20 @@ export const api = {
     apiPost(`/api/meetings/${encodeURIComponent(code)}/join/`, payload),
   leaveMeeting: (code, payload = {}) =>
     apiPost(`/api/meetings/${encodeURIComponent(code)}/leave/`, payload),
+  leaveMeetingKeepalive: (code, participantId) => {
+    if (typeof window === "undefined" || !code || !participantId) return;
+    const token = readCookie("csrftoken") || cachedCsrfToken;
+    fetch(`/api/meetings/${encodeURIComponent(code)}/leave/`, {
+      method: "POST",
+      keepalive: true,
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": token,
+      },
+      body: JSON.stringify({ participant_id: participantId }),
+    }).catch(() => {});
+  },
   pollRoom: (code, { participantId, afterMsg = 0, afterSig = 0 }) => {
     const params = new URLSearchParams();
     if (participantId) params.set("participant_id", String(participantId));

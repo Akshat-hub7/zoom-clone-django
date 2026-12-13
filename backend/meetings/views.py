@@ -1,5 +1,6 @@
 import json
 from collections import Counter
+from datetime import timedelta
 
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.db.models import Q
@@ -60,6 +61,27 @@ def _participant_counts(meeting_ids: list[int]) -> Counter:
         status=Participant.STATUS_JOINED,
     ).values_list("meeting_id", flat=True)
     return Counter(rows)
+
+
+STALE_PARTICIPANT_SECONDS = 18
+
+
+def _expire_stale_participants(meeting=None, exclude_pid: int | None = None) -> None:
+    now = timezone.now()
+    cutoff = now - timedelta(seconds=STALE_PARTICIPANT_SECONDS)
+    qs = Participant.objects.filter(
+        status=Participant.STATUS_JOINED,
+        last_seen_at__lt=cutoff,
+    )
+    if meeting is not None:
+        qs = qs.filter(meeting=meeting)
+    if exclude_pid is not None:
+        qs = qs.exclude(id=exclude_pid)
+    qs.update(
+        status=Participant.STATUS_LEFT,
+        left_at=now,
+        is_screen_sharing=False,
+    )
 
 
 def _meeting_search_filter(query: str) -> Q:
@@ -183,6 +205,7 @@ def logout_view(request):
 @require_GET
 def upcoming_meetings(request):
     now = timezone.now()
+    _expire_stale_participants()
     search_q = _meeting_search_filter(request.GET.get("q", ""))
 
     upcoming_qs = (
@@ -267,6 +290,7 @@ def instant_meeting(request):
         is_muted=bool(data.get("is_muted", False)),
         is_video_off=bool(data.get("is_video_off", False)),
         status=Participant.STATUS_JOINED,
+        last_seen_at=now,
     )
     _remember_session_participant(request, participant.id)
 
@@ -347,6 +371,7 @@ def meeting_detail(request, code):
     if meeting is None:
         return JsonResponse({"error": "Meeting not found."}, status=404)
 
+    _expire_stale_participants(meeting=meeting)
     count = Participant.objects.filter(
         meeting=meeting, status=Participant.STATUS_JOINED
     ).count()
@@ -403,12 +428,18 @@ def join_meeting(request, code):
                 )
             if candidate.status == Participant.STATUS_JOINED:
                 candidate.display_name = display_name[:100]
+                candidate.last_seen_at = now
                 if "is_muted" in data:
                     candidate.is_muted = bool(data["is_muted"])
                 if "is_video_off" in data:
                     candidate.is_video_off = bool(data["is_video_off"])
                 candidate.save(
-                    update_fields=["display_name", "is_muted", "is_video_off"]
+                    update_fields=[
+                        "display_name",
+                        "last_seen_at",
+                        "is_muted",
+                        "is_video_off",
+                    ]
                 )
                 participant = candidate
 
@@ -421,6 +452,7 @@ def join_meeting(request, code):
             is_muted=bool(data.get("is_muted", False)),
             is_video_off=bool(data.get("is_video_off", False)),
             status=Participant.STATUS_JOINED,
+            last_seen_at=now,
         )
 
     _remember_session_participant(request, participant.id)
@@ -504,13 +536,9 @@ def meeting_participants(request, code):
     if meeting is None:
         return JsonResponse({"error": "Meeting not found."}, status=404)
 
-    joined_qs = (
-        Participant.objects.filter(meeting=meeting, status=Participant.STATUS_JOINED)
-        .order_by("-is_host", "joined_at")
-    )
-    participants_list = [serialize_participant(p) for p in joined_qs]
-
+    now = timezone.now()
     me_payload = None
+    active_me_id = None
     pid_raw = request.GET.get("participant_id")
     pid = None
     if pid_raw:
@@ -518,9 +546,21 @@ def meeting_participants(request, code):
             pid = int(pid_raw)
             me_obj = Participant.objects.filter(id=pid, meeting=meeting).first()
             if me_obj and _owns_participant(request, me_obj):
+                if me_obj.status == Participant.STATUS_JOINED:
+                    me_obj.last_seen_at = now
+                    me_obj.save(update_fields=["last_seen_at"])
+                    active_me_id = me_obj.id
                 me_payload = serialize_participant(me_obj)
         except ValueError:
             pid = None
+
+    _expire_stale_participants(meeting=meeting, exclude_pid=active_me_id)
+
+    joined_qs = (
+        Participant.objects.filter(meeting=meeting, status=Participant.STATUS_JOINED)
+        .order_by("-is_host", "joined_at")
+    )
+    participants_list = [serialize_participant(p) for p in joined_qs]
 
     messages_payload = []
     if "after_msg" in request.GET:

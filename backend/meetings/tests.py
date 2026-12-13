@@ -207,3 +207,33 @@ class ZoomCloneApiTests(TestCase):
             {"display_name": "Late Joiner"},
         )
         self.assertEqual(rejoin_res.status_code, 400)
+
+    def test_stale_participant_auto_removed_from_meeting(self):
+        self.client.get("/api/me/")
+        inst = self._post_json(self.client, "/api/meetings/instant/", {}).json()
+        code = inst["meeting"]["meeting_code"]
+        host_p = inst["participant"]
+
+        guest = Client()
+        guest_join = self._post_json(
+            guest,
+            f"/api/meetings/{code}/join/",
+            {"display_name": "Disconnected Guest"},
+        ).json()
+        guest_p = guest_join["participant"]
+
+        # Simulate guest closing tab without calling /leave/ (last_seen_at > 18s ago)
+        Participant.objects.filter(id=guest_p["id"]).update(
+            last_seen_at=timezone.now() - timedelta(seconds=30)
+        )
+
+        poll_res = self.client.get(
+            f"/api/meetings/{code}/participants/?participant_id={host_p['id']}"
+        )
+        self.assertEqual(poll_res.status_code, 200)
+        ids = [p["id"] for p in poll_res.json()["participants"]]
+        self.assertEqual(ids, [host_p["id"]])
+        self.assertEqual(
+            Participant.objects.get(id=guest_p["id"]).status,
+            Participant.STATUS_LEFT,
+        )

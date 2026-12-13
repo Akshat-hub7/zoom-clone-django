@@ -80,6 +80,7 @@ export default function MeetingRoomPage() {
   const afterSigRef = useRef(0);
   const peerConnectionsRef = useRef(new Map());
   const pendingIceRef = useRef(new Map());
+  const leavingRef = useRef(false);
 
   useEffect(() => {
     meRef.current = me;
@@ -91,6 +92,34 @@ export default function MeetingRoomPage() {
       setUnreadChatCount(0);
     }
   }, [activePanel]);
+
+  useEffect(() => {
+    if (!me?.id || endedReason) return;
+
+    const handleLeaveOnExit = () => {
+      if (leavingRef.current || !meRef.current?.id || meRef.current.is_host) return;
+      leavingRef.current = true;
+      try {
+        sessionStorage.removeItem(`zoom_participant_${code}`);
+      } catch {
+        // ignore
+      }
+      api.leaveMeetingKeepalive(code, meRef.current.id);
+    };
+
+    window.addEventListener("pagehide", handleLeaveOnExit);
+    window.addEventListener("popstate", handleLeaveOnExit);
+    return () => {
+      window.removeEventListener("pagehide", handleLeaveOnExit);
+      window.removeEventListener("popstate", handleLeaveOnExit);
+      if (
+        typeof window !== "undefined" &&
+        window.location.pathname !== `/meeting/${code}`
+      ) {
+        handleLeaveOnExit();
+      }
+    };
+  }, [code, me?.id, endedReason]);
 
   useEffect(() => {
     if (!me?.id || endedReason) return;
@@ -755,6 +784,7 @@ export default function MeetingRoomPage() {
   };
 
   const performLeave = async () => {
+    leavingRef.current = true;
     setLeaveConfirmOpen(false);
     setLoading(true);
     stopAllMedia();
@@ -854,9 +884,15 @@ export default function MeetingRoomPage() {
     );
   }
 
-  const orderedParticipants = me
-    ? [me, ...participants.filter((p) => p.id !== me.id)]
-    : participants;
+  const orderedParticipants =
+    me && me.status === "joined"
+      ? [
+          me,
+          ...participants.filter(
+            (p) => p.id !== me.id && p.status === "joined"
+          ),
+        ]
+      : participants.filter((p) => p.status === "joined");
 
   const isSpeakerMode = viewMode === "speaker" || Boolean(screenStream);
   const featuredParticipant =
