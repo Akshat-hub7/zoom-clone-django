@@ -430,16 +430,28 @@ export default function MeetingRoomPage() {
         if (res.meeting) {
           setMeeting(res.meeting);
           if (res.meeting.status === "ended") {
+            stopped = true;
             stopAllMedia();
-            setEndedReason("The host ended this meeting.");
+            try {
+              sessionStorage.removeItem(`zoom_participant_${code}`);
+            } catch {
+              // ignore
+            }
+            router.replace("/?notice=ended");
             return;
           }
         }
 
         if (res.me) {
           if (res.me.status === "removed") {
+            stopped = true;
             stopAllMedia();
-            setEndedReason("You were removed from the meeting by the host.");
+            try {
+              sessionStorage.removeItem(`zoom_participant_${code}`);
+            } catch {
+              // ignore
+            }
+            router.replace("/?notice=removed");
             return;
           }
 
@@ -526,6 +538,7 @@ export default function MeetingRoomPage() {
     endedReason,
     getOrCreatePeer,
     handleIncomingSignal,
+    router,
     showToast,
     stopAllMedia,
   ]);
@@ -743,14 +756,19 @@ export default function MeetingRoomPage() {
 
   const performLeave = async () => {
     setLeaveConfirmOpen(false);
+    setLoading(true);
     stopAllMedia();
     try {
-      await api.leaveMeeting(code, { participant_id: me?.id });
       sessionStorage.removeItem(`zoom_participant_${code}`);
     } catch {
       // ignore
     }
-    router.push("/");
+    try {
+      await api.leaveMeeting(code, { participant_id: me?.id });
+    } catch {
+      // ignore
+    }
+    router.replace("/");
   };
 
   const handleLeaveClick = () => {

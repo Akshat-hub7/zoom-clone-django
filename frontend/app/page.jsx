@@ -33,6 +33,7 @@ export default function HomePage() {
 
   const [agendaTab, setAgendaTab] = useState("upcoming"); // "upcoming" | "recent"
   const [showTip, setShowTip] = useState(true);
+  const [noticeBanner, setNoticeBanner] = useState("");
 
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [shareCodeInput, setShareCodeInput] = useState("");
@@ -63,6 +64,17 @@ export default function HomePage() {
       setNotesText(localStorage.getItem("zoom_my_notes") || "");
     } catch {
       // ignore
+    }
+
+    if (typeof window !== "undefined") {
+      const notice = new URLSearchParams(window.location.search).get("notice");
+      if (notice === "ended") {
+        setNoticeBanner("The host ended the meeting.");
+        window.history.replaceState({}, "", "/");
+      } else if (notice === "removed") {
+        setNoticeBanner("You were removed from the meeting by the host.");
+        window.history.replaceState({}, "", "/");
+      }
     }
   }, []);
 
@@ -245,6 +257,20 @@ export default function HomePage() {
             onClick={() => setNotesOpen(true)}
           />
         </section>
+
+        {noticeBanner && (
+          <div className="max-w-xl mx-auto bg-blue-50 border border-blue-200 text-slate-800 px-4 py-2.5 rounded-xl text-xs flex items-center justify-between gap-2">
+            <span>{noticeBanner}</span>
+            <button
+              type="button"
+              onClick={() => setNoticeBanner("")}
+              className="text-slate-500 hover:text-slate-800 p-0.5"
+              aria-label="Dismiss notice"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
         {error && (
           <div className="max-w-xl mx-auto bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-xs flex items-center justify-between">
