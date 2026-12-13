@@ -2,6 +2,7 @@
 import os
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -29,6 +30,23 @@ def _env_list(key: str, default: list[str]) -> list[str]:
     return [item.strip().rstrip("/") for item in val.split(",") if item.strip()]
 
 
+def _normalize_host(raw: str) -> str:
+    item = raw.strip()
+    if "://" in item:
+        parsed = urlparse(item)
+        return parsed.hostname or item
+    return item.split("/")[0].split(":")[0]
+
+
+def _normalize_origin(raw: str) -> str:
+    item = raw.strip().rstrip("/")
+    if not item:
+        return ""
+    if "://" not in item:
+        return f"https://{item}"
+    return item
+
+
 SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY",
     "django-insecure-zoom-clone-local-dev-key-replace-in-production",
@@ -36,18 +54,30 @@ SECRET_KEY = os.environ.get(
 
 DEBUG = _env_bool("DJANGO_DEBUG", default=True)
 
-ALLOWED_HOSTS = _env_list(
-    "ALLOWED_HOSTS",
-    ["localhost", "127.0.0.1", ".onrender.com"] + (["*"] if DEBUG else []),
-)
+ALLOWED_HOSTS = [
+    _normalize_host(h)
+    for h in _env_list(
+        "ALLOWED_HOSTS",
+        ["localhost", "127.0.0.1", ".onrender.com"] + (["*"] if DEBUG else []),
+    )
+    if _normalize_host(h)
+]
 
-CSRF_TRUSTED_ORIGINS = _env_list(
-    "CSRF_TRUSTED_ORIGINS",
-    [
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ],
-)
+render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if render_host and render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(render_host)
+
+CSRF_TRUSTED_ORIGINS = [
+    _normalize_origin(o)
+    for o in _env_list(
+        "CSRF_TRUSTED_ORIGINS",
+        [
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+        ],
+    )
+    if _normalize_origin(o)
+]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
