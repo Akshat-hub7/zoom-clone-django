@@ -79,6 +79,16 @@ CSRF_TRUSTED_ORIGINS = [
     if _normalize_origin(o)
 ]
 
+# When proxied through Netlify Next.js rewrites, X-Forwarded-Host carries the
+# frontend domain (e.g. *.netlify.app), so allow trusted origin hosts too.
+for origin in CSRF_TRUSTED_ORIGINS:
+    origin_host = _normalize_host(origin)
+    if origin_host and origin_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(origin_host)
+
+if os.environ.get("RENDER") and ".netlify.app" not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(".netlify.app")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
