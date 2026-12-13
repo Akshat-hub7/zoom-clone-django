@@ -81,7 +81,7 @@ export default function JoinInvitePage() {
   };
 
   return (
-    <div className="min-h-screen bg-zoom-bg flex flex-col">
+    <div className="min-h-[100dvh] bg-zoom-bg flex flex-col">
       <Navbar user={user} />
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
@@ -168,7 +168,7 @@ export default function JoinInvitePage() {
                     placeholder="Enter your name to join"
                     required
                     maxLength={100}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-zoom-blue focus:ring-2 focus:ring-blue-100 outline-none"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue focus:ring-2 focus:ring-blue-100 outline-none"
                   />
                 </div>
 

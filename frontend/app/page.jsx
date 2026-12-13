@@ -129,7 +129,7 @@ export default function DashboardPage() {
     setShareError("");
     const code = extractMeetingCode(shareCodeInput);
     if (!code) {
-      setShareError("Enter a valid 10-digit Meeting ID or invite link.");
+      setShareError("Enter a valid 10-digit Meeting ID or paste an invite.");
       return;
     }
     try {
@@ -163,7 +163,7 @@ export default function DashboardPage() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col bg-zoom-bg">
+    <div className="min-h-[100dvh] flex flex-col bg-zoom-bg overflow-x-hidden">
       <Navbar
         user={user}
         searchQuery={searchQuery}
@@ -173,14 +173,14 @@ export default function DashboardPage() {
         onLogout={handleLogout}
       />
 
-      <div className="flex flex-1">
+      <div className="flex flex-1 min-w-0">
         <Sidebar
           open={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
           onInstantMeeting={handleInstantMeeting}
         />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full space-y-6">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full space-y-6">
           {/* Mobile search */}
           <div className="sm:hidden relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -189,36 +189,27 @@ export default function DashboardPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search meetings or ID..."
-              className="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-slate-200 rounded-xl outline-none focus:border-zoom-blue"
+              className="w-full pl-10 pr-4 py-2.5 text-base sm:text-sm bg-white border border-slate-200 rounded-xl outline-none focus:border-zoom-blue"
             />
           </div>
 
           {error && (
-            <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-2xl text-sm flex items-center justify-between">
-              <span>{error}</span>
+            <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-2xl text-sm flex items-center justify-between gap-2">
+              <span className="min-w-0 break-words">{error}</span>
               <button
                 type="button"
                 onClick={() => loadDashboard(searchQuery)}
-                className="text-xs font-semibold underline ml-3"
+                className="text-xs font-semibold underline shrink-0"
               >
                 Retry
               </button>
             </div>
           )}
 
-          {/* Top Hero: 4 Action Tiles + Live Clock */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 shadow-zoom p-6 sm:p-8 flex flex-col justify-center">
-              <div className="mb-6">
-                <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-                  {user ? `Welcome back, ${user.first_name || user.display_name}` : "Zoom Workplace"}
-                </h1>
-                <p className="text-sm text-slate-500 mt-1">
-                  Start an instant video meeting, join with an ID, or schedule ahead.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 justify-items-center">
+          {/* Zoom Workplace Home: 2x2 Action Tiles (left) + Scenic Clock Card (right) */}
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
+            <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 shadow-zoom p-6 sm:p-8 flex flex-col justify-center">
+              <div className="grid grid-cols-2 gap-x-6 gap-y-6 max-w-[260px] sm:max-w-[280px] mx-auto w-full">
                 <ActionTile
                   icon={Video}
                   label="New Meeting"
@@ -251,19 +242,22 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Clock & Date Widget */}
-            <div className="lg:col-span-5 rounded-3xl bg-gradient-to-br from-[#0B5CFF] via-[#1D4ED8] to-[#1E3A8A] text-white p-6 sm:p-8 shadow-zoomTile flex flex-col justify-between relative overflow-hidden">
-              <div className="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-white/10 blur-xl" />
-              <div className="absolute -left-10 -bottom-10 w-36 h-36 rounded-full bg-sky-300/10 blur-xl" />
+            {/* Zoom Scenic Clock & Date Widget */}
+            <div className="lg:col-span-7 rounded-3xl bg-gradient-to-br from-[#16233E] via-[#1B3A7A] to-[#0B5CFF] text-white p-6 sm:p-8 shadow-zoomTile flex flex-col justify-between relative overflow-hidden min-h-[210px]">
+              <div className="absolute -right-8 -top-8 w-44 h-44 rounded-full bg-white/10 blur-xl" />
+              <div className="absolute -left-10 -bottom-10 w-40 h-40 rounded-full bg-sky-300/10 blur-xl" />
 
-              <div className="relative z-10 flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider bg-white/15 px-3 py-1 rounded-full">
-                  Local Time
-                </span>
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <div>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider bg-white/15 px-3 py-1 rounded-full">
+                    {user ? `${user.display_name}` : "Zoom Workplace"}
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => loadDashboard(searchQuery)}
                   title="Refresh meetings"
+                  aria-label="Refresh meetings"
                   className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition"
                 >
                   <RefreshCw className="w-4 h-4" />
@@ -279,10 +273,12 @@ export default function DashboardPage() {
                 </p>
               </div>
 
-              <div className="relative z-10 flex items-center gap-4 text-xs text-blue-100/90 pt-3 border-t border-white/15">
+              <div className="relative z-10 flex items-center gap-3 text-xs text-blue-100/90 pt-3 border-t border-white/15 flex-wrap">
                 <span>{liveMeetings.length} live now</span>
                 <span>•</span>
-                <span>{upcoming.length} upcoming</span>
+                <span>{upcoming.length} upcoming scheduled</span>
+                <span>•</span>
+                <span>{recent.length} recent</span>
               </div>
             </div>
           </section>
@@ -306,7 +302,7 @@ export default function DashboardPage() {
 
           {/* Upcoming & Recent Lists */}
           <section className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            <div className="space-y-3">
+            <div className="space-y-3 min-w-0">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold text-slate-900">
                   Upcoming Meetings
@@ -335,7 +331,7 @@ export default function DashboardPage() {
                     No upcoming meetings scheduled
                   </p>
                   <p className="text-xs text-slate-500 mt-1">
-                    Schedule a meeting to generate a shareable invite link.
+                    Schedule a meeting to generate a shareable invitation.
                   </p>
                 </div>
               ) : (
@@ -347,7 +343,7 @@ export default function DashboardPage() {
               )}
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-3 min-w-0">
               <h2 className="text-base font-bold text-slate-900">
                 Recent Meetings
               </h2>
@@ -402,7 +398,7 @@ export default function DashboardPage() {
               type="checkbox"
               checked={prefs.muteOnJoin}
               onChange={(e) => updatePref("muteOnJoin", e.target.checked)}
-              className="w-4 h-4 accent-zoom-blue"
+              className="w-4 h-4 accent-zoom-blue shrink-0"
             />
           </label>
 
@@ -419,7 +415,7 @@ export default function DashboardPage() {
               type="checkbox"
               checked={prefs.videoOffOnJoin}
               onChange={(e) => updatePref("videoOffOnJoin", e.target.checked)}
-              className="w-4 h-4 accent-zoom-blue"
+              className="w-4 h-4 accent-zoom-blue shrink-0"
             />
           </label>
 
@@ -443,7 +439,7 @@ export default function DashboardPage() {
       >
         <form onSubmit={handleShareScreenSubmit} className="space-y-4">
           <p className="text-sm text-slate-600">
-            Enter a 10-digit Meeting ID or paste an invite link to join and immediately share your screen, or start an instant meeting instead.
+            Enter a 10-digit Meeting ID or paste a Zoom invitation to join and immediately share your screen, or start an instant meeting.
           </p>
 
           <div>
@@ -455,14 +451,14 @@ export default function DashboardPage() {
               value={shareCodeInput}
               onChange={(e) => setShareCodeInput(e.target.value)}
               placeholder="e.g. 842 910 4752"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-zoom-blue outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue outline-none"
             />
             {shareError && (
               <p className="text-xs text-rose-600 mt-1.5">{shareError}</p>
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-2 pt-2">
+          <div className="flex items-center justify-between gap-2 pt-2 flex-wrap">
             <button
               type="button"
               onClick={() => {

@@ -101,6 +101,11 @@ export function extractMeetingCode(raw) {
   if (!text) return "";
   const urlMatch = text.match(/\/join\/(\d{10})/);
   if (urlMatch) return urlMatch[1];
+  const idLabelMatch = text.match(/Meeting\s*ID\s*:\s*([\d\s-]{10,18})/i);
+  if (idLabelMatch) {
+    const digits = idLabelMatch[1].replace(/\D/g, "");
+    if (digits.length === 10) return digits;
+  }
   const digitsMatch = text.match(/(\d[\d\s-]{8,14}\d)/);
   if (digitsMatch) {
     const digits = digitsMatch[1].replace(/\D/g, "");
@@ -116,6 +121,18 @@ export function getInviteUrl(code) {
     return `${window.location.origin}/join/${digits}`;
   }
   return `/join/${digits}`;
+}
+
+export function formatInviteText(meeting, hostFallback = "Host") {
+  if (!meeting) return "";
+  const host = meeting.host_name || hostFallback;
+  const topic = meeting.title || "Zoom Meeting";
+  const url = getInviteUrl(meeting.meeting_code);
+  const formattedId = formatMeetingCode(meeting.meeting_code);
+  const intro = meeting.is_scheduled
+    ? `${host} is inviting you to a scheduled Zoom meeting.`
+    : `${host} is inviting you to a Zoom meeting.`;
+  return `${intro}\n\nTopic: ${topic}\n\nJoin Zoom Meeting\n${url}\n\nMeeting ID: ${formattedId}`;
 }
 
 export function formatLocalDateTime(isoString) {

@@ -8,6 +8,7 @@ export default function VideoTile({
   stream = null,
   isLocal = false,
   isScreenTile = false,
+  compact = false,
 }) {
   const videoRef = useRef(null);
   const audioRef = useRef(null);
@@ -46,14 +47,18 @@ export default function VideoTile({
     }
   }, [stream, isLocal, isScreenTile]);
 
+  const isActiveVoice = !participant.is_muted && !isScreenTile;
+
   return (
     <div
-      className={`relative rounded-2xl overflow-hidden bg-zoom-tile border transition-all flex items-center justify-center min-h-[200px] sm:min-h-[240px] ${
+      className={`relative rounded-xl overflow-hidden bg-[#242426] flex items-center justify-center w-full h-full transition-all ${
+        compact ? "min-h-[96px]" : "min-h-[170px] sm:min-h-[220px]"
+      } ${
         isScreenTile
-          ? "border-emerald-500/60 col-span-full min-h-[320px] sm:min-h-[420px]"
-          : participant.is_host
-          ? "border-blue-500/40"
-          : "border-white/10"
+          ? "ring-2 ring-emerald-500/70"
+          : isActiveVoice
+          ? "ring-2 ring-emerald-400/75"
+          : "ring-1 ring-white/10"
       }`}
     >
       {!isLocal && !isScreenTile && (
@@ -73,37 +78,44 @@ export default function VideoTile({
           }`}
         />
       ) : (
-        <div className="flex flex-col items-center justify-center gap-3 p-6 select-none">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-zoom-blue to-indigo-600 flex items-center justify-center text-white text-2xl font-bold shadow-lg">
+        <div className="flex flex-col items-center justify-center gap-2 p-3 select-none">
+          <div
+            className={`rounded-full bg-gradient-to-br from-[#0E72ED] to-[#0048DB] flex items-center justify-center text-white font-bold shadow-lg ${
+              compact ? "w-11 h-11 text-sm" : "w-16 h-16 sm:w-20 sm:h-20 text-xl sm:text-2xl"
+            }`}
+          >
             {participant.initials || "?"}
           </div>
-          <p className="text-xs text-slate-400">
-            {participant.is_video_off ? "Camera off" : "Connecting video..."}
-          </p>
         </div>
       )}
 
-      {/* Top right status chips */}
-      <div className="absolute top-3 right-3 flex items-center gap-1.5">
-        {participant.is_screen_sharing && !isScreenTile && (
-          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/90 text-white text-[11px] font-semibold">
-            <MonitorUp className="w-3 h-3" />
-            Sharing
-          </span>
-        )}
-        {participant.is_host && (
-          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-zoom-blue/90 text-white text-[11px] font-semibold">
-            <Shield className="w-3 h-3" />
-            Host
-          </span>
-        )}
-      </div>
+      {/* Top right subtle badges */}
+      {!compact && (
+        <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+          {participant.is_screen_sharing && !isScreenTile && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/90 text-white text-[10px] font-semibold">
+              <MonitorUp className="w-3 h-3" />
+              Sharing
+            </span>
+          )}
+          {participant.is_host && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/55 text-blue-300 text-[10px] font-semibold border border-white/10">
+              <Shield className="w-3 h-3" />
+              Host
+            </span>
+          )}
+        </div>
+      )}
 
-      {/* Bottom left nameplate */}
-      <div className="absolute bottom-3 left-3 max-w-[85%] flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-black/65 backdrop-blur-sm text-white text-xs font-medium">
+      {/* Zoom-authentic bottom-left translucent nameplate */}
+      <div
+        className={`absolute flex items-center gap-1.5 rounded-md bg-black/65 backdrop-blur-xs text-white font-medium max-w-[88%] ${
+          compact ? "bottom-1.5 left-1.5 px-1.5 py-0.5 text-[10px]" : "bottom-2.5 left-2.5 px-2.5 py-1 text-xs"
+        }`}
+      >
         {!isScreenTile &&
           (participant.is_muted ? (
-            <MicOff className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+            <MicOff className="w-3.5 h-3.5 text-rose-500 shrink-0" />
           ) : (
             <Mic className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           ))}

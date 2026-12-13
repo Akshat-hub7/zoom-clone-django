@@ -30,3 +30,15 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.55);
 }
+
+/* Hide Netlify deploy-preview / drawer floating badge in bottom-right corner */
+#netlify-drawer,
+[id*="netlify-drawer"],
+[class*="netlify-drawer"],
+[data-netlify-deploy-preview],
+iframe[src*="app.netlify.com"],
+iframe[title*="Netlify"] {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}

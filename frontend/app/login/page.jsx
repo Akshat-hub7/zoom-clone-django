@@ -39,7 +39,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-zoom-bg flex items-center justify-center p-4">
+    <div className="min-h-[100dvh] bg-zoom-bg flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-zoom p-6 sm:p-8 space-y-6">
         <div className="text-center space-y-2">
           <Link href="/" className="inline-flex items-center gap-2 justify-center">
@@ -65,7 +65,7 @@ export default function LoginPage() {
               onChange={(e) => setIdentifier(e.target.value)}
               placeholder="alex.morgan"
               required
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-zoom-blue outline-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue outline-none"
             />
           </div>
 
@@ -79,7 +79,7 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               required
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-zoom-blue outline-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue outline-none"
             />
           </div>
 

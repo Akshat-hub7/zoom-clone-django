@@ -6,6 +6,7 @@ import { ArrowLeft, Calendar, Check, Copy, Play } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import {
   api,
+  formatInviteText,
   formatLocalDateTime,
   formatMeetingCode,
   getInviteUrl,
@@ -32,7 +33,7 @@ export default function SchedulePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [createdMeeting, setCreatedMeeting] = useState(null);
-  const [copied, setCopied] = useState(false);
+  const [copiedMode, setCopiedMode] = useState(""); // "" | "invite" | "link"
 
   useEffect(() => {
     api
@@ -40,7 +41,9 @@ export default function SchedulePage() {
       .then((res) => {
         if (res.user) {
           setUser(res.user);
-          setTitle((prev) => prev || `${res.user.first_name || "Alex"}'s Scheduled Meeting`);
+          setTitle(
+            (prev) => prev || `${res.user.first_name || res.user.display_name}'s Zoom Meeting`
+          );
         }
       })
       .catch(() => {});
@@ -49,7 +52,7 @@ export default function SchedulePage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!title.trim() || !date || !time) {
-      setError("Please fill in title, date, and time.");
+      setError("Please fill in topic, date, and time.");
       return;
     }
 
@@ -76,25 +79,29 @@ export default function SchedulePage() {
     }
   };
 
+  const inviteText = createdMeeting
+    ? formatInviteText(createdMeeting, user?.display_name || "Host")
+    : "";
   const inviteUrl = createdMeeting ? getInviteUrl(createdMeeting.meeting_code) : "";
 
-  const handleCopy = async () => {
-    if (!inviteUrl) return;
+  const handleCopy = async (mode) => {
+    const content = mode === "invite" ? inviteText : inviteUrl;
+    if (!content) return;
     try {
-      await navigator.clipboard.writeText(inviteUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      await navigator.clipboard.writeText(content);
+      setCopiedMode(mode);
+      setTimeout(() => setCopiedMode(""), 2000);
     } catch {
-      setCopied(false);
+      setCopiedMode("");
     }
   };
 
   return (
-    <div className="min-h-screen bg-zoom-bg flex flex-col">
+    <div className="min-h-[100dvh] bg-zoom-bg flex flex-col">
       <Navbar user={user} />
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-lg bg-white rounded-3xl border border-slate-200/80 shadow-zoom p-6 sm:p-8 space-y-6">
+        <div className="w-full max-w-lg bg-white rounded-3xl border border-slate-200/80 shadow-zoom p-5 sm:p-8 space-y-5">
           <div>
             <Link
               href="/"
@@ -108,17 +115,22 @@ export default function SchedulePage() {
             </h1>
             <p className="text-sm text-slate-500 mt-1">
               {createdMeeting
-                ? "Share the invite link below with your participants."
-                : "Set a topic, date, time, and duration. Times are saved in UTC and shown in local time."}
+                ? "Share the Zoom invitation below so anyone can join by link or Meeting ID."
+                : "Set a topic, date, time, and duration."}
             </p>
           </div>
 
           {createdMeeting ? (
-            <div className="space-y-5">
+            <div className="space-y-4">
               <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-2">
-                <h2 className="font-bold text-slate-900 text-base">
-                  {createdMeeting.title}
-                </h2>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <h2 className="font-bold text-slate-900 text-base">
+                    {createdMeeting.title}
+                  </h2>
+                  <span className="font-mono text-xs bg-blue-50 text-zoom-blue px-2.5 py-1 rounded-lg font-semibold">
+                    ID: {formatMeetingCode(createdMeeting.meeting_code)}
+                  </span>
+                </div>
                 {createdMeeting.description && (
                   <p className="text-xs text-slate-600">{createdMeeting.description}</p>
                 )}
@@ -128,54 +140,66 @@ export default function SchedulePage() {
                     {formatLocalDateTime(createdMeeting.scheduled_start)}
                   </span>
                   <span>• {createdMeeting.duration_minutes} mins</span>
-                  <span className="font-mono">
-                    ID: {formatMeetingCode(createdMeeting.meeting_code)}
-                  </span>
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Invite Link
+                  Zoom Invitation
                 </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    readOnly
-                    value={inviteUrl}
-                    className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-mono text-slate-700"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleCopy}
-                    className="px-4 py-2.5 rounded-xl bg-zoom-blue hover:bg-zoom-blueHover text-white text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition shrink-0"
-                  >
-                    {copied ? (
-                      <>
-                        <Check className="w-4 h-4" />
-                        Copied
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-4 h-4" />
-                        Copy
-                      </>
-                    )}
-                  </button>
-                </div>
+                <pre className="w-full p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-sans text-slate-700 whitespace-pre-wrap break-all leading-relaxed">
+                  {inviteText}
+                </pre>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleCopy("invite")}
+                  className="py-2.5 px-4 rounded-xl bg-zoom-blue hover:bg-zoom-blueHover text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition min-h-[44px]"
+                >
+                  {copiedMode === "invite" ? (
+                    <>
+                      <Check className="w-4 h-4" />
+                      Copied Invitation
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4" />
+                      Copy Invitation
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCopy("link")}
+                  className="py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition min-h-[44px]"
+                >
+                  {copiedMode === "link" ? (
+                    <>
+                      <Check className="w-4 h-4 text-emerald-600" />
+                      Copied Link
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4 text-slate-400" />
+                      Copy Link Only
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
                 <Link
                   href={`/meeting/${createdMeeting.meeting_code}`}
-                  className="flex-1 py-2.5 rounded-xl bg-zoom-blue hover:bg-zoom-blueHover text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition"
+                  className="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition min-h-[44px]"
                 >
                   <Play className="w-4 h-4 fill-white" />
                   Start Now
                 </Link>
                 <Link
                   href="/"
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-medium text-center hover:bg-slate-50 transition"
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-medium text-center hover:bg-slate-50 transition min-h-[44px] flex items-center justify-center"
                 >
                   Done
                 </Link>
@@ -194,7 +218,7 @@ export default function SchedulePage() {
                   placeholder="Weekly Team Sync"
                   required
                   maxLength={200}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-zoom-blue focus:ring-2 focus:ring-blue-100 outline-none"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue focus:ring-2 focus:ring-blue-100 outline-none"
                 />
               </div>
 
@@ -207,7 +231,7 @@ export default function SchedulePage() {
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Agenda items or notes..."
                   rows={3}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-zoom-blue focus:ring-2 focus:ring-blue-100 outline-none resize-none"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue focus:ring-2 focus:ring-blue-100 outline-none resize-none"
                 />
               </div>
 
@@ -221,7 +245,7 @@ export default function SchedulePage() {
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
                     required
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-zoom-blue outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue outline-none"
                   />
                 </div>
                 <div>
@@ -233,7 +257,7 @@ export default function SchedulePage() {
                     value={time}
                     onChange={(e) => setTime(e.target.value)}
                     required
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-zoom-blue outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue outline-none"
                   />
                 </div>
                 <div>
@@ -243,7 +267,7 @@ export default function SchedulePage() {
                   <select
                     value={duration}
                     onChange={(e) => setDuration(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:border-zoom-blue outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm bg-white focus:border-zoom-blue outline-none"
                   >
                     <option value={15}>15 min</option>
                     <option value={30}>30 min</option>
@@ -264,14 +288,14 @@ export default function SchedulePage() {
               <div className="flex items-center gap-3 pt-2">
                 <Link
                   href="/"
-                  className="flex-1 py-2.5 text-center rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
+                  className="flex-1 py-2.5 text-center rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition min-h-[44px] flex items-center justify-center"
                 >
                   Cancel
                 </Link>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 py-2.5 rounded-xl bg-zoom-blue hover:bg-zoom-blueHover disabled:opacity-60 text-white text-sm font-semibold transition"
+                  className="flex-1 py-2.5 rounded-xl bg-zoom-blue hover:bg-zoom-blueHover disabled:opacity-60 text-white text-sm font-semibold transition min-h-[44px]"
                 >
                   {saving ? "Saving..." : "Save Meeting"}
                 </button>

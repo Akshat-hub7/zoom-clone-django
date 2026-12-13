@@ -47,7 +47,6 @@ export default function JoinPage() {
     setSubmitting(true);
     setError("");
     try {
-      // Validate meeting exists first
       await api.getMeeting(parsedCode);
       const joined = await api.joinMeeting(parsedCode, {
         display_name: displayName.trim(),
@@ -70,11 +69,11 @@ export default function JoinPage() {
   };
 
   return (
-    <div className="min-h-screen bg-zoom-bg flex flex-col">
+    <div className="min-h-[100dvh] bg-zoom-bg flex flex-col">
       <Navbar user={user} />
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-zoom p-6 sm:p-8 space-y-6">
+        <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-zoom p-5 sm:p-8 space-y-5">
           <div>
             <Link
               href="/"
@@ -85,36 +84,36 @@ export default function JoinPage() {
             </Link>
             <h1 className="text-2xl font-bold text-slate-900">Join Meeting</h1>
             <p className="text-sm text-slate-500 mt-1">
-              Enter a 10-digit Meeting ID or paste an invite link.
+              Enter a 10-digit Meeting ID, link, or paste the full Zoom invitation.
             </p>
           </div>
 
           <form onSubmit={handleJoin} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Meeting ID or Invite Link
+                Meeting ID or Invitation Text
               </label>
-              <input
-                type="text"
+              <textarea
+                rows={2}
                 value={meetingInput}
                 onChange={(e) => {
                   setMeetingInput(e.target.value);
                   setError("");
                 }}
-                placeholder="123 456 7890 or https://.../join/1234567890"
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-zoom-blue focus:ring-2 focus:ring-blue-100 outline-none transition"
+                placeholder="382 928 5838 or paste full Zoom invite..."
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue focus:ring-2 focus:ring-blue-100 outline-none transition resize-none"
               />
               {parsedCode && (
-                <p className="text-xs text-emerald-600 mt-1.5 flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  Valid Meeting ID: {formatMeetingCode(parsedCode)}
+                <p className="text-xs text-emerald-600 mt-1.5 flex items-center gap-1 font-medium">
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                  Detected Meeting ID: {formatMeetingCode(parsedCode)}
                 </p>
               )}
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Your Display Name
+                Your Name
               </label>
               <input
                 type="text"
@@ -122,7 +121,7 @@ export default function JoinPage() {
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Enter your name"
                 maxLength={100}
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-zoom-blue focus:ring-2 focus:ring-blue-100 outline-none transition"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:border-zoom-blue focus:ring-2 focus:ring-blue-100 outline-none transition"
               />
             </div>
 
@@ -135,7 +134,7 @@ export default function JoinPage() {
                   className="w-4 h-4 accent-zoom-blue rounded"
                 />
                 <MicOff className="w-4 h-4 text-slate-400" />
-                Do not connect to audio (join muted)
+                Do not connect to audio
               </label>
 
               <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
@@ -159,14 +158,14 @@ export default function JoinPage() {
             <div className="flex items-center gap-3 pt-2">
               <Link
                 href="/"
-                className="flex-1 py-2.5 text-center rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
+                className="flex-1 py-2.5 text-center rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition min-h-[44px] flex items-center justify-center"
               >
                 Cancel
               </Link>
               <button
                 type="submit"
                 disabled={!isFormValid || submitting}
-                className="flex-1 py-2.5 rounded-xl bg-zoom-blue hover:bg-zoom-blueHover disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-semibold flex items-center justify-center gap-2 transition"
+                className="flex-1 py-2.5 rounded-xl bg-zoom-blue hover:bg-zoom-blueHover disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-semibold flex items-center justify-center gap-2 transition min-h-[44px]"
               >
                 <Video className="w-4 h-4" />
                 {submitting ? "Joining..." : "Join"}
